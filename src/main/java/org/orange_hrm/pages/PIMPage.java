@@ -5,14 +5,15 @@ import org.openqa.selenium.support.FindBy;
 import org.orange_hrm.helpers.Pagination;
 import org.orange_hrm.models.EmployeePIM;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 public class PIMPage extends BasePage {
 
-    private final Pagination pagination = new Pagination();
+    private final Pagination pagination;
+
+    public PIMPage() {
+        pagination = new Pagination();
+    }
 
     @FindBy(xpath = "//button[text()=' Add ']")
     private WebElement addButton;
@@ -91,6 +92,10 @@ public class PIMPage extends BasePage {
 
     @FindBy(xpath = "//h6[text()='Personal Details']/ancestor::div[contains(@class, 'orangehrm-horizontal-padding')]//form")
     private WebElement personalDetailsContainer;
+
+    @FindBy(xpath = "//div[contains(@class, 'orangehrm-horizontal-padding')]//span")
+    private WebElement recordsFoundText;
+
 
     public PIMPage clickAddButton() {
         clickButton(addButton);
@@ -210,7 +215,12 @@ public class PIMPage extends BasePage {
         return employeesList.size();
     }
 
-    private List<EmployeePIM> getEmployeeDetailsFromList() {
+    public int getNumberOfFoundRecords() {
+        String text = getElementText(recordsFoundText);
+        return Integer.parseInt(text.substring(text.indexOf('(') + 1, text.indexOf(')')));
+    }
+
+    public List<EmployeePIM> getEmployeeDetailsFromList() {
 
         List<EmployeePIM> employeePIMS = new ArrayList<>();
 
@@ -264,7 +274,6 @@ public class PIMPage extends BasePage {
         return "";
     }
 
-
     public List<String> getQAEngineersEmployees() {
 
         List<EmployeePIM> filteredEmployeeList = getEmployeeDetailsFromList();
@@ -312,23 +321,7 @@ public class PIMPage extends BasePage {
         waitForElementToDisappear(loadingSpinner);
         return this;
     }
-
     public List<EmployeePIM> getAllEmployeesFromAllPages() {
-
-        List<EmployeePIM> allEmployees = new ArrayList<>();
-
-        do {
-            allEmployees.addAll(getEmployeeDetailsFromList());
-            if (!pagination.hasNextPage()) {
-                break;
-            }
-            pagination.goToNextPage();
-        }
-        while (true);
-        return allEmployees;
-    }
-
-    public List<EmployeePIM> getAllEmployeesFromAllPages2() {
 
         List<List<EmployeePIM>> employeesByPage = new ArrayList<>();
 
@@ -349,8 +342,29 @@ public class PIMPage extends BasePage {
 
     public Optional<EmployeePIM> findEmployeeAcrossAllPages(String employeeID) {
 
-        return getAllEmployeesFromAllPages2().stream()
+        return getAllEmployeesFromAllPages().stream()
                 .filter(e -> e.employeeID().equals(employeeID))
                 .findFirst();
+    }
+
+    public Map<String, List<EmployeePIM>> getEmployeesByJobTitle() {
+
+        Map<String, List<EmployeePIM>> byJobTitle = new HashMap<>();
+
+        for (EmployeePIM employeePIM : getAllEmployeesFromAllPages()) {
+            String key;
+
+            if (employeePIM.jobTitle() != null && !employeePIM.jobTitle().isEmpty()) {
+                key = employeePIM.jobTitle();
+            }
+            else {
+                key = "No Job Title";
+            }
+            if(!byJobTitle.containsKey(key)) {
+                byJobTitle.put(key, new ArrayList<>());
+            }
+            byJobTitle.get(key).add(employeePIM);
+        }
+        return byJobTitle;
     }
 }
