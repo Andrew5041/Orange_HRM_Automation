@@ -23,7 +23,7 @@ public class BasePage {
 
     private Actions actions;
 
-    private WaitHelper waitHelper;
+    protected WaitHelper waitHelper;
 
     @FindBy(className = "oxd-loading-spinner")
     protected WebElement loadingSpinner;

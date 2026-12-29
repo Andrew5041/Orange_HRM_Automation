@@ -2,13 +2,17 @@ package org.orange_hrm.pages;
 
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
+import org.orange_hrm.helpers.Pagination;
 import org.orange_hrm.models.EmployeePIM;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public class PIMPage extends BasePage {
+
+    private final Pagination pagination = new Pagination();
 
     @FindBy(xpath = "//button[text()=' Add ']")
     private WebElement addButton;
@@ -217,7 +221,7 @@ public class PIMPage extends BasePage {
             String jobTitle = jobTitleColumn.get(i).getText().trim();
             String employmentStatus = employmentStatusColumn.get(i).getText().trim();
 
-            String firstName = null;
+            String firstName = firstAndMiddleName;
             String middleName = null;
             if (firstAndMiddleName.contains(" ")) {
                 String[] nameParts = firstAndMiddleName.split(" ", 2);
@@ -307,5 +311,46 @@ public class PIMPage extends BasePage {
         clickButton(confirmDeletionButton);
         waitForElementToDisappear(loadingSpinner);
         return this;
+    }
+
+    public List<EmployeePIM> getAllEmployeesFromAllPages() {
+
+        List<EmployeePIM> allEmployees = new ArrayList<>();
+
+        do {
+            allEmployees.addAll(getEmployeeDetailsFromList());
+            if (!pagination.hasNextPage()) {
+                break;
+            }
+            pagination.goToNextPage();
+        }
+        while (true);
+        return allEmployees;
+    }
+
+    public List<EmployeePIM> getAllEmployeesFromAllPages2() {
+
+        List<List<EmployeePIM>> employeesByPage = new ArrayList<>();
+
+        do {
+            List<EmployeePIM> currentPageEmployees = getEmployeeDetailsFromList();
+            employeesByPage.add(currentPageEmployees);
+            if (!pagination.hasNextPage()) {
+                break;
+            }
+            pagination.goToNextPage();
+        }
+        while (true);
+
+        return employeesByPage.stream()
+                .flatMap(List::stream)
+                .toList();
+    }
+
+    public Optional<EmployeePIM> findEmployeeAcrossAllPages(String employeeID) {
+
+        return getAllEmployeesFromAllPages2().stream()
+                .filter(e -> e.employeeID().equals(employeeID))
+                .findFirst();
     }
 }
